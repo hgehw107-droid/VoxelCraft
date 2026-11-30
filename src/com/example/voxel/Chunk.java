@@ -18,8 +18,8 @@ public class Chunk {
         {0,1,0},{0,-1,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}
     };
     private static final float[] SHADE = {1f, 0.5f, 0.8f, 0.8f, 0.7f, 0.7f};
-    private static final int[][] COLOR = {
-        {0,0,0}, {90,170,60}, {130,90,50}, {125,125,125}, {220,205,140}, {170,130,70}
+    public static final int[][] COLOR = {
+        {0,0,0}, {90,170,60}, {130,90,50}, {125,125,125}, {220,205,140}, {120,80,40}, {40,130,40}
     };
     private static final int[] TRI = {0, 1, 2, 0, 2, 3};
 

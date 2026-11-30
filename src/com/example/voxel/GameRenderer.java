@@ -13,6 +13,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private long last;
     private volatile boolean doBreak, doPlace;
     private volatile int selected = World.STONE;
+    // progress of breaking the block currently being hit
+    private int hx = -1, hy, hz, hits;
 
     public GameRenderer() {
         for (int z = 0; z < World.CZ; z++)
@@ -21,6 +23,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     public Player player() { return player; }
+    public int selected() { return selected; }
     public void queueBreak() { doBreak = true; }
     public void queuePlace() { doPlace = true; }
 
@@ -89,7 +92,18 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         if (doBreak) {
             doBreak = false;
             int[] h = player.raycast(world, 5f);
-            if (h != null) world.set(h[0], h[1], h[2], World.AIR);
+            if (h != null) {
+                int t = world.get(h[0], h[1], h[2]);
+                if (h[0] == hx && h[1] == hy && h[2] == hz) {
+                    hits++;
+                } else {
+                    hx = h[0]; hy = h[1]; hz = h[2]; hits = 1;
+                }
+                if (hits >= World.HARD[t]) {
+                    world.set(h[0], h[1], h[2], World.AIR);
+                    hx = -1; hits = 0;
+                }
+            }
         }
         if (doPlace) {
             doPlace = false;
