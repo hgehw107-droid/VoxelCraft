@@ -1,2 +1,19 @@
 # VoxelCraft
-Original voxel sandbox game for Android 2.3 (API 9), Java + OpenGL ES 1.0
+
+Собственный воксельный клон на Java для Android 2.3 (API 9), Java 1.6, OpenGL ES 1.0. Оригинальный код, без чужих ресурсов.
+
+## Сборка (старый SDK с ADT/Ant, платформа android-10)
+
+```
+android update project -p . -t android-10
+ant debug
+adb install bin/VoxelCraft-debug.apk
+```
+
+Либо импортируйте папку в Eclipse + ADT.
+
+## Управление
+
+- Левая половина экрана: ведите пальцем — ходьба; быстрый тап — прыжок.
+- Правая половина: ведите — камера; короткий тап — сломать блок; долгое касание (без движения) — поставить блок.
+- Кнопки громкости — смена типа блока.
