@@ -1,0 +1,77 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build APK (minSdk 9, Android 2.3)
+        run: |
+          set -e
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -1)"
+          PLAT="$SDK/platforms/$(ls "$SDK/platforms" | sort -V | tail -1)/android.jar"
+          echo "build-tools: $BT"; echo "platform: $PLAT"
+          mkdir -p build/classes build/dex build/res
+
+          # 1. resources + manifest
+          "$BT/aapt2" compile --dir res -o build/res.zip
+          "$BT/aapt2" link -o build/base.apk \
+            --manifest AndroidManifest.xml \
+            -I "$PLAT" \
+            --min-sdk-version 9 --target-sdk-version 10 \
+            --version-code 1 --version-name 1.0 \
+            build/res.zip
+
+          # 2. compile Java (Java 8 bytecode)
+          javac --release 8 -encoding UTF-8 -classpath "$PLAT" \
+            -d build/classes $(find src -name '*.java')
+
+          # 3. dex for old Android
+          "$BT/d8" --min-api 9 --lib "$PLAT" --output build/dex \
+            $(find build/classes -name '*.class')
+
+          # 4. add classes.dex to the APK
+          cp build/base.apk build/unsigned.apk
+          (cd build/dex && zip -j ../unsigned.apk classes.dex)
+
+          # 5. align + sign (v1 only: Android 2.3 needs JAR signatures)
+          "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
+          keytool -genkeypair -keystore build/debug.keystore \
+            -storepass android -keypass android -alias key \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=VoxelCraft"
+          "$BT/apksigner" sign --ks build/debug.keystore \
+            --ks-pass pass:android --key-pass pass:android \
+            --min-sdk-version 9 \
+            --v1-signing-enabled true --v2-signing-enabled false \
+            --v3-signing-enabled false \
+            --out VoxelCraft.apk build/aligned.apk
+          "$BT/apksigner" verify --verbose VoxelCraft.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoxelCraft-apk
+          path: VoxelCraft.apk
+
+      - name: Publish release with direct download link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: VoxelCraft (latest build)
+          body: Automatic build. Android 2.3+ (API 9).
+          files: VoxelCraft.apk
